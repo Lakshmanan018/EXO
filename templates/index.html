@@ -1,104 +1,236 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Exoplanet Habitability Prediction</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exoplanet Habitability Prediction</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #08111f;
+            color: #e5e7eb;
+            min-height: 100vh;
+            padding: 30px 16px;
+        }
+        .container { max-width: 1000px; margin: auto; }
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 { color: #67e8f9; font-size: 30px; margin-bottom: 12px; }
+        header p { color: #a7b4c8; line-height: 1.6; }
+        .layout {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 22px;
+        }
+        .card {
+            background: #111d30;
+            border: 1px solid #273850;
+            border-radius: 16px;
+            padding: 24px;
+        }
+        h2 { font-size: 20px; margin-bottom: 20px; color: #f8fafc; }
+        .fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 17px;
+        }
+        label { display: block; font-size: 13px; color: #b9c7da; margin-bottom: 8px; }
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #394b64;
+            background: #0a1424;
+            color: white;
+            outline: none;
+        }
+        input:focus { border-color: #67e8f9; }
+        .hint { color: #8393aa; font-size: 11px; margin-top: 6px; }
+        button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 14px;
+            background: #06b6d4;
+            color: #06202b;
+            font-weight: bold;
+            font-size: 15px;
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+        button:hover { background: #67e8f9; }
+        button:disabled { opacity: 0.6; cursor: wait; }
+        .result-box {
+            border: 1px solid #33465e;
+            background: #0a1424;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 18px;
+        }
+        .status { font-size: 12px; color: #94a3b8; margin-bottom: 10px; }
+        #result { font-size: 21px; line-height: 1.5; font-weight: bold; }
+        .probability { font-size: 34px; color: #67e8f9; margin: 12px 0; }
+        .bar { height: 8px; background: #26364b; border-radius: 10px; overflow: hidden; }
+        #barFill { height: 100%; width: 0%; background: #06b6d4; transition: width .3s; }
+        .message { font-size: 13px; color: #a7b4c8; line-height: 1.6; margin-top: 14px; }
+        .error { color: #fca5a5; }
+        .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+        .metric { background: #17253a; padding: 15px; border-radius: 10px; }
+        .metric strong { display: block; font-size: 20px; color: #67e8f9; margin-bottom: 6px; }
+        .metric span { color: #a7b4c8; font-size: 12px; }
+        .note { color: #8393aa; font-size: 12px; line-height: 1.6; margin-top: 22px; }
+        footer { text-align: center; color: #64748b; font-size: 12px; margin-top: 25px; }
+        @media (max-width: 720px) {
+            .layout { grid-template-columns: 1fr; }
+            header h1 { font-size: 25px; }
+            .fields { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 <body>
-  <main class="page">
-    <section class="card">
-      <p class="eyebrow">MACHINE LEARNING PROJECT</p>
-      <h1>Exoplanet Habitability Prediction</h1>
-      <p class="intro">
-        Enter the planetary and stellar measurements to estimate whether
-        the planet belongs to the model's rule-defined candidate class.
-      </p>
+<div class="container">
+    <header>
+        <h1>Exoplanet Habitability Predictor</h1>
+        <p>Machine learning dashboard for estimating habitable-zone candidate labels</p>
+    </header>
 
-      <form id="prediction-form">
-        <div class="fields">
-          <label>Planet radius <span>(Earth radii)</span>
-            <input type="number" name="pl_rade" step="any" min="0.000001" required>
-          </label>
-          <label>Planet mass <span>(Earth masses)</span>
-            <input type="number" name="pl_bmasse" step="any" min="0.000001" required>
-          </label>
-          <label>Planet density <span>(g/cm³)</span>
-            <input type="number" name="pl_dens" step="any" min="0.000001" required>
-          </label>
-          <label>Orbital period <span>(days)</span>
-            <input type="number" name="pl_orbper" step="any" min="0.000001" required>
-          </label>
-          <label>Orbital semi-major axis <span>(AU)</span>
-            <input type="number" name="pl_orbsmax" step="any" min="0.000001" required>
-          </label>
-          <label>Stellar luminosity <span>(training dataset's logarithmic scale)</span>
-            <input type="number" name="st_lum" step="any" required>
-          </label>
-        </div>
-        <button id="submit-button" type="submit">Predict Candidate Label</button>
-      </form>
+    <main class="layout">
+        <section class="card">
+            <h2>Planetary Measurements</h2>
+            <form id="predictionForm">
+                <div class="fields">
+                    <div>
+                        <label for="pl_rade">Planet Radius (Earth radii)</label>
+                        <input id="pl_rade" name="pl_rade" type="number" min="0.000001" step="any" required placeholder="e.g. 1.2">
+                    </div>
+                    <div>
+                        <label for="pl_bmasse">Planet Mass (Earth masses)</label>
+                        <input id="pl_bmasse" name="pl_bmasse" type="number" min="0.000001" step="any" required placeholder="e.g. 1.5">
+                    </div>
+                    <div>
+                        <label for="pl_dens">Planet Density (g/cm³)</label>
+                        <input id="pl_dens" name="pl_dens" type="number" min="0.000001" step="any" required placeholder="e.g. 5.0">
+                    </div>
+                    <div>
+                        <label for="pl_orbper">Orbital Period (days)</label>
+                        <input id="pl_orbper" name="pl_orbper" type="number" min="0.000001" step="any" required placeholder="e.g. 365">
+                    </div>
+                    <div>
+                        <label for="pl_orbsmax">Orbital Semi-major Axis (AU)</label>
+                        <input id="pl_orbsmax" name="pl_orbsmax" type="number" min="0.000001" step="any" required placeholder="e.g. 1.0">
+                    </div>
+                    <div>
+                        <label for="st_lum">Stellar Luminosity (log scale)</label>
+                        <input id="st_lum" name="st_lum" type="number" step="any" required placeholder="e.g. 0.0">
+                        <p class="hint">Enter the value in the same scale as your training dataset.</p>
+                    </div>
+                </div>
+                <button id="predictButton" type="submit">Predict Candidate Label</button>
+            </form>
+            <p class="note">Use measurements in the units and format expected by your training dataset. Do not enter missing values as zero.</p>
+        </section>
 
-      <div id="message" class="message" role="status" aria-live="polite"></div>
-      <section id="result" class="result hidden">
-        <p class="result-label">MODEL PREDICTION</p>
-        <h2 id="prediction-text"></h2>
-        <p>Estimated class 1 probability: <strong id="probability"></strong></p>
-        <p id="notice" class="notice"></p>
-      </section>
+        <section class="card">
+            <h2>Prediction Results</h2>
+            <div class="result-box" aria-live="polite">
+                <p class="status" id="status">WAITING FOR INPUT</p>
+                <p id="result">Your result will appear here.</p>
+                <div class="probability" id="probability">—</div>
+                <div class="bar"><div id="barFill"></div></div>
+                <p class="message" id="message">Enter all six features and select Predict to run the model.</p>
+            </div>
 
-      <p class="disclaimer">
-        Educational screening tool only. A prediction does not establish that
-        an exoplanet is habitable or contains life.
-      </p>
-    </section>
-  </main>
+            <h2>Model Evaluation</h2>
+            <div class="metrics">
+                <div class="metric"><strong>97.8%</strong><span>Test accuracy</span></div>
+                <div class="metric"><strong>0.675</strong><span>Positive-class F1-score</span></div>
+                <div class="metric"><strong>72.2%</strong><span>Positive-class recall</span></div>
+                <div class="metric"><strong>0.979</strong><span>ROC-AUC (reported)</span></div>
+            </div>
+            <p class="note">These are previously reported evaluation results, not a live recalculation. Accuracy can be misleading with imbalanced classes.</p>
+        </section>
+    </main>
 
-  <script>
-    const form = document.getElementById("prediction-form");
-    const button = document.getElementById("submit-button");
-    const message = document.getElementById("message");
-    const resultBox = document.getElementById("result");
+    <footer>
+        Exoplanet Habitability Prediction · Machine Learning Project
+    </footer>
+</div>
 
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      message.textContent = "Generating prediction...";
-      message.className = "message";
-      resultBox.classList.add("hidden");
-      button.disabled = true;
+<script>
+    const form = document.getElementById("predictionForm");
+    const button = document.getElementById("predictButton");
 
-      const formData = new FormData(form);
-      const payload = Object.fromEntries(formData.entries());
-      for (const key of Object.keys(payload)) {
-        payload[key] = Number(payload[key]);
-      }
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
 
-      try {
-        const response = await fetch("/predict", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+        const data = Object.fromEntries(new FormData(form).entries());
+        const features = [
+            "pl_rade", "pl_bmasse", "pl_dens",
+            "pl_orbper", "pl_orbsmax", "st_lum"
+        ];
 
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.error || "Prediction request failed.");
+        for (const key of features) {
+            if (data[key] === "" || !Number.isFinite(Number(data[key]))) {
+                showError("Please enter a valid number for every feature.");
+                return;
+            }
+            data[key] = Number(data[key]);
         }
 
-        document.getElementById("prediction-text").textContent = data.result;
-        document.getElementById("probability").textContent =
-          data.probability_percent + "%";
-        document.getElementById("notice").textContent = data.notice;
-        resultBox.classList.remove("hidden");
-        message.textContent = "";
-      } catch (error) {
-        message.textContent = error.message;
-        message.className = "message error";
-      } finally {
-        button.disabled = false;
-      }
+        button.disabled = true;
+        button.textContent = "Predicting...";
+        document.getElementById("status").textContent = "MODEL RUNNING";
+        document.getElementById("result").textContent = "Processing your measurements...";
+        document.getElementById("probability").textContent = "—";
+        document.getElementById("barFill").style.width = "0%";
+        document.getElementById("message").textContent = "";
+
+        try {
+            const response = await fetch("/predict", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+
+            const output = await response.json();
+
+            if (!response.ok) {
+                throw new Error(output.error || "Prediction request failed.");
+            }
+
+            const probability = Number(output.probability);
+            if (!Number.isFinite(probability) || probability < 0 || probability > 1) {
+                throw new Error("The API returned an invalid probability.");
+            }
+
+            document.getElementById("status").textContent = "PREDICTION COMPLETE";
+            document.getElementById("result").textContent = output.result;
+            document.getElementById("probability").textContent =
+                (probability * 100).toFixed(2) + "%";
+            document.getElementById("barFill").style.width =
+                (probability * 100) + "%";
+            document.getElementById("message").textContent =
+                "Probability of the model's class 1 label. Predicted class: " +
+                output.prediction + ".";
+        } catch (error) {
+            showError(error.message || "Unable to connect to the prediction API.");
+        } finally {
+            button.disabled = false;
+            button.textContent = "Predict Candidate Label";
+        }
     });
-  </script>
+
+    function showError(message) {
+        document.getElementById("status").textContent = "ERROR";
+        document.getElementById("result").textContent = message;
+        document.getElementById("result").classList.add("error");
+        document.getElementById("probability").textContent = "—";
+        document.getElementById("barFill").style.width = "0%";
+        document.getElementById("message").textContent =
+            "Check your input and make sure the Flask backend is running.";
+    }
+
+</script>
 </body>
 </html>
